@@ -112,7 +112,7 @@ Follow-ups from the review of the Javalin migration (`refactor/rest-with-javalin
   - `build()` passes the builder's internal `HashSet` straight into `IkeyConfig`. A builder reused after `build()`, or a caller mutating `getVerbosity()`, changes the config.
   - Pass `Set.copyOf(verbosity)`, or an `EnumSet.copyOf` when it's non-empty.
 
-- [ ] **Move request parsing out of `RestHandler.handle` (IntelliJ "feature envy")**
+- [x] **Move request parsing out of `RestHandler.handle` (IntelliJ "feature envy")**
   - Low priority: `handle` is orchestration code, so some envy is expected. The warning does point at a real issue, though: `handle` does part of `InputParser`'s job.
     - It reads `sddURL` with `ctx.queryParam` itself, even though `InputParser` already has a query-param retriever.
     - Parsing happens in two steps with two error styles: `validateSddUrl` throws `IllegalArgumentException`, which is converted to 400 by hand, and `initializeConfig` returns an `Either`. The caller has to know both.

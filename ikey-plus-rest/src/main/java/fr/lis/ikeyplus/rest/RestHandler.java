@@ -2,6 +2,7 @@ package fr.lis.ikeyplus.rest;
 
 import fr.lis.ikeyplus.IO.SDDSaxParser;
 import fr.lis.ikeyplus.model.DataSet;
+import fr.lis.ikeyplus.rest.InputParser.ValidatedSddUrlAndConfig;
 import fr.lis.ikeyplus.services.IdentificationKeyGenerator;
 import fr.lis.ikeyplus.utils.IkeyConfig;
 import io.javalin.http.BadRequestResponse;
@@ -9,6 +10,7 @@ import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import io.javalin.http.HttpResponseException;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.Map;
@@ -47,31 +49,26 @@ public class RestHandler implements Handler {
     public void handle(final Context ctx) throws Exception {
         final InputParser inputParser = new InputParser(name -> Optional.ofNullable(ctx.queryParam(name)), allowPrivateAddresses);
 
-        final String sddURL = ctx.queryParam("sddURL");
-        final URL validatedSddUrl;
-        try {
-            validatedSddUrl = inputParser.validateSddUrl(sddURL);
-        } catch (final IllegalArgumentException e) {
-            final var message = e.getMessage() != null ? e.getMessage() : "validation of sddURL failed";
-            throw new BadRequestResponse(message);
-        }
+        final var configOrErrors = inputParser.parseRequest();
 
-        final var configOrErrors = inputParser.initializeConfig();
-        final IkeyConfig config = switch (configOrErrors) {
+        final ValidatedSddUrlAndConfig configAndUrl = switch (configOrErrors) {
             case Left<Map<String, String>, ?>(final Map<String, String> lValue) -> throw new BadRequestResponse("Invalid Input Parameters;", lValue);
-            case Right<?, IkeyConfig> (final IkeyConfig rValue) -> rValue;
+            case Right<?, ValidatedSddUrlAndConfig> (final ValidatedSddUrlAndConfig rValue) -> rValue;
         };
 
-        final InputStream sddInputStream;
+        final URL validatedSddUrl = configAndUrl.sddUrl();
+        try (final InputStream sddInputStream = fetch(validatedSddUrl)) {
+            final var result = generateKey(sddInputStream, configAndUrl.config(), validatedSddUrl.toString());
+            ctx.result(result.keyContent).contentType(result.contentType);
+        }
+    }
+
+    private InputStream fetch(final URL url) throws IOException {
         try {
-            sddInputStream = urlFetcher.getStream(validatedSddUrl);
+            return urlFetcher.getStream(url);
         } catch (final IllegalArgumentException e){
             final var message = e.getMessage() != null ? e.getMessage() : "retrieving url failed";
             throw new BadRequestResponse(message);
-        }
-        try (sddInputStream) {
-            final var result = generateKey(sddInputStream, config, validatedSddUrl.toString());
-            ctx.result(result.keyContent).contentType(result.contentType);
         }
     }
 
