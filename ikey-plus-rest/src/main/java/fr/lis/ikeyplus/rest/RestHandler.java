@@ -2,12 +2,15 @@ package fr.lis.ikeyplus.rest;
 
 import fr.lis.ikeyplus.IO.SDDSaxParser;
 import fr.lis.ikeyplus.model.DataSet;
+import fr.lis.ikeyplus.rest.InputParser.ValidatedSddUrlAndConfig;
 import fr.lis.ikeyplus.services.IdentificationKeyGenerator;
 import fr.lis.ikeyplus.utils.IkeyConfig;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
+import io.javalin.http.Handler;
 import io.javalin.http.HttpResponseException;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.Map;
@@ -28,37 +31,44 @@ import static fr.lis.ikeyplus.utils.IkeyConfig.VerbosityLevel.HEADER;
 import static fr.lis.ikeyplus.utils.IkeyConfig.VerbosityLevel.STATISTICS;
 import static io.javalin.http.HttpStatus.NOT_IMPLEMENTED;
 
-public class RestHandler {
-    private static final SDDSaxParser parser = new SDDSaxParser();
-
+public class RestHandler implements Handler {
+    private static final SDDSaxParser SDD_SAX_PARSER = new SDDSaxParser();
     private static final String CONTENT_TYPE_XML = "text/xml";
     private static final String CONTENT_TYPE_HTML = "text/html";
     private static final String CONTENT_TYPE_TXT = "text/plain";
 
-    private RestHandler() {
+    private final UrlFetcher urlFetcher;
+    private final boolean allowPrivateAddresses;
+
+    public RestHandler(final UrlFetcher urlFetcher, final boolean allowPrivateAddresses) {
+        this.urlFetcher = urlFetcher;
+        this.allowPrivateAddresses = allowPrivateAddresses;
     }
 
-    public static void handleGetKey(final Context ctx) throws Exception {
-        final InputParser parser = new InputParser(name -> Optional.ofNullable(ctx.queryParam(name)));
+    @Override
+    public void handle(final Context ctx) throws Exception {
+        final InputParser inputParser = new InputParser(name -> Optional.ofNullable(ctx.queryParam(name)), allowPrivateAddresses);
 
-        final String sddURL = ctx.queryParam("sddURL");
-        final URL validatedSddUrl;
-        try {
-            validatedSddUrl = parser.validateSddUrl(sddURL);
-        } catch (final IllegalArgumentException e) {
-            final var message = e.getMessage() != null ? e.getMessage() : "validation of sddURL failed";
-            throw new BadRequestResponse(message);
-        }
+        final var configOrErrors = inputParser.parseRequest();
 
-        final var configOrErrors = parser.initializeConfig();
-        final IkeyConfig config = switch (configOrErrors) {
+        final ValidatedSddUrlAndConfig configAndUrl = switch (configOrErrors) {
             case Left<Map<String, String>, ?>(final Map<String, String> lValue) -> throw new BadRequestResponse("Invalid Input Parameters;", lValue);
-            case Right<?, IkeyConfig> (final IkeyConfig rValue) -> rValue;
+            case Right<?, ValidatedSddUrlAndConfig> (final ValidatedSddUrlAndConfig rValue) -> rValue;
         };
 
-        try (final InputStream sddInputStream = validatedSddUrl.openStream()) {
-            final var result = generateKey(sddInputStream, config, validatedSddUrl.toString());
+        final URL validatedSddUrl = configAndUrl.sddUrl();
+        try (final InputStream sddInputStream = fetch(validatedSddUrl)) {
+            final var result = generateKey(sddInputStream, configAndUrl.config(), validatedSddUrl.toString());
             ctx.result(result.keyContent).contentType(result.contentType);
+        }
+    }
+
+    private InputStream fetch(final URL url) throws IOException {
+        try {
+            return urlFetcher.getStream(url);
+        } catch (final IllegalArgumentException e){
+            final var message = e.getMessage() != null ? e.getMessage() : "retrieving url failed";
+            throw new BadRequestResponse(message);
         }
     }
 
@@ -69,7 +79,7 @@ public class RestHandler {
                                            final IkeyConfig config,
                                            final String sddURL) throws Exception {
         // call identification key service
-        final DataSet dataset = parser.parseDataset(sddInputStream, config);
+        final DataSet dataset = SDD_SAX_PARSER.parseDataset(sddInputStream, config);
         final IdentificationKeyGenerator identificationKeyGenerator =
             new IdentificationKeyGenerator(dataset, config);
         identificationKeyGenerator.createIdentificationKey();
