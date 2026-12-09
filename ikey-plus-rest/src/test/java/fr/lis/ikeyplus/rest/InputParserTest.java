@@ -115,15 +115,15 @@ class InputParserTest {
         void should_init_with_defaults() {
 
             final var result = new InputParser(paramProvider(Map.of())).parseRequest().getRight();
-            assertThat(result.config().getFormat()).isSameAs(TXT);
-            assertThat(result.config().getScoreMethod()).isSameAs(XPER);
-            assertThat(result.config().getVerbosity()).isEmpty();
-            assertThat(result.config().getRepresentation()).isSameAs(TREE);
-            assertThat(result.config().getWeightType()).isSameAs(GLOBAL);
-            assertThat(result.config().getWeightContext()).isSameAs(NO_WEIGHT);
-            assertThat(result.config().isFewStatesCharacterFirst()).isFalse();
-            assertThat(result.config().isPruningEnabled()).isFalse();
-            assertThat(result.config().isMergeCharacterStatesIfSameDiscrimination()).isFalse();
+            assertThat(result.config().format()).isSameAs(TXT);
+            assertThat(result.config().scoreMethod()).isSameAs(XPER);
+            assertThat(result.config().verbosity()).isEmpty();
+            assertThat(result.config().representation()).isSameAs(TREE);
+            assertThat(result.config().weightType()).isSameAs(GLOBAL);
+            assertThat(result.config().weightContext()).isSameAs(NO_WEIGHT);
+            assertThat(result.config().fewStatesCharacterFirst()).isFalse();
+            assertThat(result.config().pruningEnabled()).isFalse();
+            assertThat(result.config().mergeCharacterStatesIfSameDiscrimination()).isFalse();
         }
 
         @Test
@@ -153,13 +153,13 @@ class InputParserTest {
         @MethodSource("pruningValidArgs")
         void should_accept_valid_enablePruning_ignoring_case(final String paramValue, final boolean expected) {
             final var parser = new InputParser(paramProvider(Map.of("enablePruning", paramValue)));
-            assertThat(parser.parseRequest().getRight().config().isPruningEnabled()).isEqualTo(expected);
+            assertThat(parser.parseRequest().getRight().config().pruningEnabled()).isEqualTo(expected);
         }
 
         @Test
         void should_default_empty_enablePruning_to_false() {
             final var parser = new InputParser(paramProvider(Map.of("enablePruning", "")));
-            assertThat(parser.parseRequest().getRight().config().isPruningEnabled()).isFalse();
+            assertThat(parser.parseRequest().getRight().config().pruningEnabled()).isFalse();
         }
 
         @Test
@@ -188,13 +188,13 @@ class InputParserTest {
         @MethodSource("fewStatesCharacterFirstValidArgs")
         void should_accept_valid_fewStatesCharacterFirst_ignoring_case(final String value, final boolean expected) {
             final var parser = new InputParser(paramProvider(Map.of("fewStatesCharacterFirst", value)));
-            assertThat(parser.parseRequest().getRight().config().isFewStatesCharacterFirst()).isEqualTo(expected);
+            assertThat(parser.parseRequest().getRight().config().fewStatesCharacterFirst()).isEqualTo(expected);
         }
 
         @Test
         void should_default_empty_fewStatesCharacterFirst_to_false() {
             final var parser = new InputParser(paramProvider(Map.of("fewStatesCharacterFirst", "")));
-            assertThat(parser.parseRequest().getRight().config().isFewStatesCharacterFirst()).isFalse();
+            assertThat(parser.parseRequest().getRight().config().fewStatesCharacterFirst()).isFalse();
         }
 
         @Test
@@ -222,13 +222,13 @@ class InputParserTest {
         @MethodSource("validFormatArguments")
         void should_accept_valid_format_ignoring_case(final String value, final OutputFormat expected) {
             final var parser = new InputParser(paramProvider(Map.of("format", value)));
-            assertThat(parser.parseRequest().getRight().config().getFormat()).isSameAs(expected);
+            assertThat(parser.parseRequest().getRight().config().format()).isSameAs(expected);
         }
 
         @Test
         void should_default_empty_format_to_txt() {
             final var parser = new InputParser(paramProvider(Map.of("format", "")));
-            assertThat(parser.parseRequest().getRight().config().getFormat()).isSameAs(TXT);
+            assertThat(parser.parseRequest().getRight().config().format()).isSameAs(TXT);
         }
 
         @Test
@@ -256,13 +256,13 @@ class InputParserTest {
         @MethodSource("validKeyRepresentationArguments")
         void should_accept_valid_keyRepresentation_ignoring_case(final String value, final KeyRepresentation expected) {
             final var parser = new InputParser(paramProvider(Map.of("keyRepresentation", value)));
-            assertThat(parser.parseRequest().getRight().config().getRepresentation()).isSameAs(expected);
+            assertThat(parser.parseRequest().getRight().config().representation()).isSameAs(expected);
         }
 
         @Test
         void should_default_empty_keyRepresentation_to_tree() {
             final var parser = new InputParser(paramProvider(Map.of("keyRepresentation", "")));
-            assertThat(parser.parseRequest().getRight().config().getRepresentation()).isSameAs(TREE);
+            assertThat(parser.parseRequest().getRight().config().representation()).isSameAs(TREE);
         }
 
         @Test
@@ -289,13 +289,13 @@ class InputParserTest {
         @MethodSource("validScoreMethodArguments")
         void should_accept_valid_scoreMethod_ignoring_case(final String value, final ScoreMethod expected) {
             final var parser = new InputParser(paramProvider(Map.of("scoreMethod", value)));
-            assertThat(parser.parseRequest().getRight().config().getScoreMethod()).isSameAs(expected);
+            assertThat(parser.parseRequest().getRight().config().scoreMethod()).isSameAs(expected);
         }
 
         @Test
         void should_default_empty_scoreMethod_to_xper() {
             final var parser = new InputParser(paramProvider(Map.of("scoreMethod", "")));
-            assertThat(parser.parseRequest().getRight().config().getScoreMethod()).isSameAs(XPER);
+            assertThat(parser.parseRequest().getRight().config().scoreMethod()).isSameAs(XPER);
         }
 
         @Test
@@ -321,13 +321,13 @@ class InputParserTest {
                 "scoreMethod", "jaccard"
             )));
             final var result = parser.parseRequest().getRight();
-            assertThat(result.config().getFormat()).isSameAs(HTML);
-            assertThat(result.config().getRepresentation()).isSameAs(FLAT);
-            assertThat(result.config().isFewStatesCharacterFirst()).isTrue();
-            assertThat(result.config().isMergeCharacterStatesIfSameDiscrimination()).isTrue();
-            assertThat(result.config().isPruningEnabled()).isTrue();
-            assertThat(result.config().getVerbosity()).containsExactlyInAnyOrder(HEADER, WARNING);
-            assertThat(result.config().getScoreMethod()).isSameAs(ScoreMethod.JACCARD);
+            assertThat(result.config().format()).isSameAs(HTML);
+            assertThat(result.config().representation()).isSameAs(FLAT);
+            assertThat(result.config().fewStatesCharacterFirst()).isTrue();
+            assertThat(result.config().mergeCharacterStatesIfSameDiscrimination()).isTrue();
+            assertThat(result.config().pruningEnabled()).isTrue();
+            assertThat(result.config().verbosity()).containsExactlyInAnyOrder(HEADER, WARNING);
+            assertThat(result.config().scoreMethod()).isSameAs(ScoreMethod.JACCARD);
         }
 
         @Test
@@ -360,7 +360,7 @@ class InputParserTest {
             assertThat(result.isRight()).isTrue();
             // hasToString rather than isEqualTo: URL.equals may trigger a DNS lookup
             assertThat(result.getRight().sddUrl()).hasToString("https://example.org/genetta.sdd.xml");
-            assertThat(result.getRight().config().getFormat()).isSameAs(DOT);
+            assertThat(result.getRight().config().format()).isSameAs(DOT);
         }
 
         @Test
@@ -388,8 +388,8 @@ class InputParserTest {
                 "format", "dot"
             )));
             final var result = parser.parseRequest().getRight();
-            assertThat(result.config().getFormat()).isSameAs(DOT);
-            assertThat(result.config().getRepresentation()).isSameAs(TREE);
+            assertThat(result.config().format()).isSameAs(DOT);
+            assertThat(result.config().representation()).isSameAs(TREE);
         }
     }
 }

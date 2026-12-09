@@ -1,6 +1,8 @@
 package fr.lis.ikeyplus.rest;
 
 import fr.lis.ikeyplus.utils.IkeyConfig;
+import fr.lis.ikeyplus.utils.ImmutableIkeyConfig;
+import org.jspecify.annotations.Nullable;
 
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -17,7 +19,7 @@ import java.util.stream.Stream;
 import static fr.lis.ikeyplus.rest.PrivateAddressesUtils.isObviouslyPrivateHost;
 import static fr.lis.ikeyplus.utils.IkeyConfig.KeyRepresentation.TREE;
 import static fr.lis.ikeyplus.utils.IkeyConfig.ScoreMethod.XPER;
-import static fr.lis.ikeyplus.utils.IkeyConfig.builder;
+import static fr.lis.ikeyplus.utils.ImmutableIkeyConfig.builder;
 import static java.lang.String.format;
 import static java.util.Arrays.stream;
 import static java.util.stream.Collectors.toMap;
@@ -48,7 +50,7 @@ public class InputParser {
         final var keyRepresentation = parseQueryParam("keyRepresentation", REPRESENTATION_PARSER, TREE);
         final var fewStatesCharacterFirst = parseQueryParam("fewStatesCharacterFirst", BOOLEAN_PARSER, false);
         final var mergeCharacterStatesIfSameDiscrimination = parseQueryParam("mergeCharacterStatesIfSameDiscrimination", BOOLEAN_PARSER, false);
-        final var enablePruning = parseQueryParam("enablePruning", BOOLEAN_PARSER, false);
+        final var pruningEnabled = parseQueryParam("enablePruning", BOOLEAN_PARSER, false);
         final var verbosity = parseQueryParam("verbosity", VERBOSITY_PARSER, IkeyConfig.Verbosity.getDefault());
         final var scoreMethod = parseQueryParam("scoreMethod", SCORE_METHOD_PARSER, XPER);
         final var validatedSddUrl = getValidatedSddUrl();
@@ -58,7 +60,7 @@ public class InputParser {
                         keyRepresentation,
                         fewStatesCharacterFirst,
                         mergeCharacterStatesIfSameDiscrimination,
-                        enablePruning,
+                        pruningEnabled,
                         verbosity,
                         scoreMethod,
                         validatedSddUrl
@@ -76,7 +78,7 @@ public class InputParser {
                 .representation(keyRepresentation.getRight())
                 .fewStatesCharacterFirst(fewStatesCharacterFirst.getRight())
                 .mergeCharacterStatesIfSameDiscrimination(mergeCharacterStatesIfSameDiscrimination.getRight())
-                .enablePruning(enablePruning.getRight())
+                .pruningEnabled(pruningEnabled.getRight())
                 .verbosity(verbosity.getRight().levels())
                 .scoreMethod(scoreMethod.getRight())
                 .build();
