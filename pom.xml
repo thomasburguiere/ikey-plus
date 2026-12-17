@@ -19,7 +19,7 @@
         <version.jersey-server>1.19.4</version.jersey-server>
         <version.quartz>2.5.2</version.quartz>
         <version.servlet-api>2.5</version.servlet-api>
-        <version.error-prone>2.53.0</version.error-prone>
+        <version.error-prone>2.54.0</version.error-prone>
         <version.nullaway>0.14.4</version.nullaway>
         <version.jspecify>1.0.1</version.jspecify>
         <version.immutables>2.12.3</version.immutables>
