@@ -1,6 +1,5 @@
 package fr.lis.ikeyplus.rest;
 
-import fr.lis.ikeyplus.utils.IkeyConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,84 +31,105 @@ import static fr.lis.ikeyplus.utils.IkeyConfig.VerbosityLevel.WARNING;
 import static fr.lis.ikeyplus.utils.IkeyConfig.WeightContext.NO_WEIGHT;
 import static fr.lis.ikeyplus.utils.IkeyConfig.WeightType.GLOBAL;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InputParserTest {
 
     @Nested
-    @DisplayName("validateSddUrl")
-    class ValidateSddUrlTest {
-        InputParser parser = new InputParser(a -> Optional.of("dummy"));
+    @DisplayName("getValidatedSddUrl")
+    class GetValidatedSddUrlTests {
 
         @Test
         void should_validate_normal_http_url() {
-            final var result = parser.validateSddUrl("http://google.com");
-            assertThat(result).isNotNull();
+            final var parser = new InputParser(n-> Optional.of("http://google.com"));
+            final var result = parser.getValidatedSddUrl();
+            assertThat(result.isRight()).isTrue();
+            assertThat(result.getRight()).isNotNull();
         }
 
         @Test
         void should_validate_normal_https_url() {
-            final var result = parser.validateSddUrl("https://google.com");
-            assertThat(result).isNotNull();
+            final var parser = new InputParser(i -> Optional.of("https://google.com"));
+            final var result = parser.getValidatedSddUrl();
+            assertThat(result.isRight()).isTrue();
+            assertThat(result.getRight()).isNotNull();
         }
 
         @Test
         void should_not_validate_normal_ftp_url() {
-            try {
-                parser.validateSddUrl("ftp://google.com");
-                throw new RuntimeException();
-            } catch (final Exception expected) {
-                assertThat(expected.getMessage()).isEqualTo("sddUrl protocol should be http or https");
-            }
+            final var parser = new InputParser(i -> Optional.of("ftp://google.com"));
+
+            final var result = parser.getValidatedSddUrl();
+            assertThat(result.isLeft()).isTrue();
+            assertThat(result.getLeft().message()).isEqualTo("sddUrl protocol should be http or https");
+        }
+
+        @Test
+        void should_not_validate_localhost_url() {
+            final var parser = new InputParser(i -> Optional.of("http://localhost:12345/mysdd.xml"));
+
+            final var result = parser.getValidatedSddUrl();
+            assertThat(result.isLeft()).isTrue();
+            assertThat(result.getLeft().message()).isEqualTo("sddUrl cannot have a private host");
+        }
+
+        @Test
+        void should_validate_localhost_url_if_allowed() {
+            final var lenientParser = new InputParser(a -> Optional.of("http://localhost:12345/mysdd.xml"), true);
+
+            final var result = lenientParser.getValidatedSddUrl();
+            assertThat(result.isRight()).isTrue();
+            assertThat(result.getRight()).isNotNull();
         }
 
         @Test
         void should_not_validate_null_url() {
-            try {
-                parser.validateSddUrl(null);
-                throw new RuntimeException();
-            } catch (final Exception expected) {
-                assertThat(expected.getMessage()).isEqualTo("sddUrl cannot be null");
-            }
+            final var parser = new InputParser(i -> Optional.empty());
+
+            final var result = parser.getValidatedSddUrl();
+            assertThat(result.isLeft()).isTrue();
+            assertThat(result.getLeft().message()).isEqualTo("sddUrl cannot be missing");
         }
 
         @Test
         void should_not_validate_malformed_url() {
-            try {
-                parser.validateSddUrl("../etc");
-                throw new RuntimeException();
-            } catch (final IllegalArgumentException expected) {
-                assertThat(expected.getMessage()).isEqualTo("sddUrl is malformed");
-            }
+            final var parser = new InputParser(i -> Optional.of("../etc"));
+
+            final var result = parser.getValidatedSddUrl();
+            assertThat(result.isLeft()).isTrue();
+            assertThat(result.getLeft().message()).isEqualTo("sddUrl is malformed");
         }
     }
 
-    private static Function<String, Optional<String>> paramProvider(Map<String, String> queryString) {
-        return n -> Optional.ofNullable(queryString.get(n));
+    private static Function<String, Optional<String>> paramProvider(final Map<String, String> queryString) {
+        return n -> {
+            if(n.equalsIgnoreCase("sddUrl")) return Optional.of("https://dummy.valid.xml");
+            return Optional.ofNullable(queryString.get(n));
+        };
     }
 
     @Nested
-    @DisplayName("initializeConfig")
-    class InitializeConfigTest {
+    @DisplayName("parseRequest")
+    class ParseRequestTests {
 
         @Test
         void should_init_with_defaults() {
-            final IkeyConfig config = new InputParser(a -> Optional.empty()).initializeConfig().getRight();
-            assertThat(config.format()).isSameAs(TXT);
-            assertThat(config.scoreMethod()).isSameAs(XPER);
-            assertThat(config.verbosity()).isEmpty();
-            assertThat(config.representation()).isSameAs(TREE);
-            assertThat(config.weightType()).isSameAs(GLOBAL);
-            assertThat(config.weightContext()).isSameAs(NO_WEIGHT);
-            assertThat(config.fewStatesCharacterFirst()).isFalse();
-            assertThat(config.pruningEnabled()).isFalse();
-            assertThat(config.mergeCharacterStatesIfSameDiscrimination()).isFalse();
+
+            final var result = new InputParser(paramProvider(Map.of())).parseRequest().getRight();
+            assertThat(result.config().format()).isSameAs(TXT);
+            assertThat(result.config().scoreMethod()).isSameAs(XPER);
+            assertThat(result.config().verbosity()).isEmpty();
+            assertThat(result.config().representation()).isSameAs(TREE);
+            assertThat(result.config().weightType()).isSameAs(GLOBAL);
+            assertThat(result.config().weightContext()).isSameAs(NO_WEIGHT);
+            assertThat(result.config().fewStatesCharacterFirst()).isFalse();
+            assertThat(result.config().pruningEnabled()).isFalse();
+            assertThat(result.config().mergeCharacterStatesIfSameDiscrimination()).isFalse();
         }
 
         @Test
         void should_reject_invalid_enablePruning() {
             final var parser = new InputParser(paramProvider(Map.of("enablePruning", "noop")));
-            final var result = parser.initializeConfig();
+            final var result = parser.parseRequest();
 
             assertThat(result.isLeft()).isTrue();
             final Map<String, String> left = result.getLeft();
@@ -133,19 +153,19 @@ class InputParserTest {
         @MethodSource("pruningValidArgs")
         void should_accept_valid_enablePruning_ignoring_case(final String paramValue, final boolean expected) {
             final var parser = new InputParser(paramProvider(Map.of("enablePruning", paramValue)));
-            assertThat(parser.initializeConfig().getRight().pruningEnabled()).isEqualTo(expected);
+            assertThat(parser.parseRequest().getRight().config().pruningEnabled()).isEqualTo(expected);
         }
 
         @Test
         void should_default_empty_enablePruning_to_false() {
             final var parser = new InputParser(paramProvider(Map.of("enablePruning", "")));
-            assertThat(parser.initializeConfig().getRight().pruningEnabled()).isFalse();
+            assertThat(parser.parseRequest().getRight().config().pruningEnabled()).isFalse();
         }
 
         @Test
         void should_reject_invalid_fewStatesCharacterFirst() {
             final var parser = new InputParser(paramProvider(Map.of("fewStatesCharacterFirst", "noop")));
-            final var result = parser.initializeConfig();
+            final var result = parser.parseRequest();
 
             assertThat(result.isLeft()).isTrue();
             assertThat(result.getLeft())
@@ -168,19 +188,19 @@ class InputParserTest {
         @MethodSource("fewStatesCharacterFirstValidArgs")
         void should_accept_valid_fewStatesCharacterFirst_ignoring_case(final String value, final boolean expected) {
             final var parser = new InputParser(paramProvider(Map.of("fewStatesCharacterFirst", value)));
-            assertThat(parser.initializeConfig().getRight().fewStatesCharacterFirst()).isEqualTo(expected);
+            assertThat(parser.parseRequest().getRight().config().fewStatesCharacterFirst()).isEqualTo(expected);
         }
 
         @Test
         void should_default_empty_fewStatesCharacterFirst_to_false() {
             final var parser = new InputParser(paramProvider(Map.of("fewStatesCharacterFirst", "")));
-            assertThat(parser.initializeConfig().getRight().fewStatesCharacterFirst()).isFalse();
+            assertThat(parser.parseRequest().getRight().config().fewStatesCharacterFirst()).isFalse();
         }
 
         @Test
         void should_reject_invalid_format() {
             final var parser = new InputParser(paramProvider(Map.of("format", "noop")));
-            final var result = parser.initializeConfig();
+            final var result = parser.parseRequest();
 
             assertThat(result.isLeft()).isTrue();
             assertThat(result.getLeft())
@@ -202,19 +222,19 @@ class InputParserTest {
         @MethodSource("validFormatArguments")
         void should_accept_valid_format_ignoring_case(final String value, final OutputFormat expected) {
             final var parser = new InputParser(paramProvider(Map.of("format", value)));
-            assertThat(parser.initializeConfig().getRight().format()).isSameAs(expected);
+            assertThat(parser.parseRequest().getRight().config().format()).isSameAs(expected);
         }
 
         @Test
         void should_default_empty_format_to_txt() {
             final var parser = new InputParser(paramProvider(Map.of("format", "")));
-            assertThat(parser.initializeConfig().getRight().format()).isSameAs(TXT);
+            assertThat(parser.parseRequest().getRight().config().format()).isSameAs(TXT);
         }
 
         @Test
         void should_reject_invalid_keyRepresentation() {
             final var parser = new InputParser(paramProvider(Map.of("keyRepresentation", "noop")));
-            final var result = parser.initializeConfig();
+            final var result = parser.parseRequest();
 
             assertThat(result.isLeft()).isTrue();
             assertThat(result.getLeft())
@@ -236,19 +256,19 @@ class InputParserTest {
         @MethodSource("validKeyRepresentationArguments")
         void should_accept_valid_keyRepresentation_ignoring_case(final String value, final KeyRepresentation expected) {
             final var parser = new InputParser(paramProvider(Map.of("keyRepresentation", value)));
-            assertThat(parser.initializeConfig().getRight().representation()).isSameAs(expected);
+            assertThat(parser.parseRequest().getRight().config().representation()).isSameAs(expected);
         }
 
         @Test
         void should_default_empty_keyRepresentation_to_tree() {
             final var parser = new InputParser(paramProvider(Map.of("keyRepresentation", "")));
-            assertThat(parser.initializeConfig().getRight().representation()).isSameAs(TREE);
+            assertThat(parser.parseRequest().getRight().config().representation()).isSameAs(TREE);
         }
 
         @Test
         void should_reject_invalid_scoreMethod() {
             final var parser = new InputParser(paramProvider(Map.of("scoreMethod", "noop")));
-            final var result = parser.initializeConfig();
+            final var result = parser.parseRequest();
 
             assertThat(result.isLeft()).isTrue();
             assertThat(result.getLeft())
@@ -269,19 +289,19 @@ class InputParserTest {
         @MethodSource("validScoreMethodArguments")
         void should_accept_valid_scoreMethod_ignoring_case(final String value, final ScoreMethod expected) {
             final var parser = new InputParser(paramProvider(Map.of("scoreMethod", value)));
-            assertThat(parser.initializeConfig().getRight().scoreMethod()).isSameAs(expected);
+            assertThat(parser.parseRequest().getRight().config().scoreMethod()).isSameAs(expected);
         }
 
         @Test
         void should_default_empty_scoreMethod_to_xper() {
             final var parser = new InputParser(paramProvider(Map.of("scoreMethod", "")));
-            assertThat(parser.initializeConfig().getRight().scoreMethod()).isSameAs(XPER);
+            assertThat(parser.parseRequest().getRight().config().scoreMethod()).isSameAs(XPER);
         }
 
         @Test
         void should_reject_invalid_verbosity() {
             final var parser = new InputParser(paramProvider(Map.of("verbosity", "hoxs")));
-            final var result = parser.initializeConfig();
+            final var result = parser.parseRequest();
 
             assertThat(result.isLeft()).isTrue();
             assertThat(result.getLeft())
@@ -300,14 +320,14 @@ class InputParserTest {
                 "verbosity", "hw",
                 "scoreMethod", "jaccard"
             )));
-            final IkeyConfig result = parser.initializeConfig().getRight();
-            assertThat(result.format()).isSameAs(HTML);
-            assertThat(result.representation()).isSameAs(FLAT);
-            assertThat(result.fewStatesCharacterFirst()).isTrue();
-            assertThat(result.mergeCharacterStatesIfSameDiscrimination()).isTrue();
-            assertThat(result.pruningEnabled()).isTrue();
-            assertThat(result.verbosity()).containsExactlyInAnyOrder(HEADER, WARNING);
-            assertThat(result.scoreMethod()).isSameAs(ScoreMethod.JACCARD);
+            final var result = parser.parseRequest().getRight();
+            assertThat(result.config().format()).isSameAs(HTML);
+            assertThat(result.config().representation()).isSameAs(FLAT);
+            assertThat(result.config().fewStatesCharacterFirst()).isTrue();
+            assertThat(result.config().mergeCharacterStatesIfSameDiscrimination()).isTrue();
+            assertThat(result.config().pruningEnabled()).isTrue();
+            assertThat(result.config().verbosity()).containsExactlyInAnyOrder(HEADER, WARNING);
+            assertThat(result.config().scoreMethod()).isSameAs(ScoreMethod.JACCARD);
         }
 
         @Test
@@ -317,7 +337,7 @@ class InputParserTest {
                 "keyRepresentation", "noop"
             )));
 
-            final var result = parser.initializeConfig();
+            final var result = parser.parseRequest();
 
             assertThat(result.isLeft()).isTrue();
             assertThat(result.getLeft())
@@ -328,14 +348,48 @@ class InputParserTest {
         }
 
         @Test
+        void should_return_validated_sdd_url_alongside_config() {
+            final Map<String, String> params = Map.of(
+                "sddURL", "https://example.org/genetta.sdd.xml",
+                "format", "dot"
+            );
+            final var parser = new InputParser(n -> Optional.ofNullable(params.get(n)));
+
+            final var result = parser.parseRequest();
+
+            assertThat(result.isRight()).isTrue();
+            // hasToString rather than isEqualTo: URL.equals may trigger a DNS lookup
+            assertThat(result.getRight().sddUrl()).hasToString("https://example.org/genetta.sdd.xml");
+            assertThat(result.getRight().config().format()).isSameAs(DOT);
+        }
+
+        @Test
+        void should_report_sdd_url_error_together_with_other_param_errors() {
+            final Map<String, String> params = Map.of(
+                "sddURL", "../etc",
+                "format", "noop"
+            );
+            final var parser = new InputParser(n -> Optional.ofNullable(params.get(n)));
+
+            final var result = parser.parseRequest();
+
+            assertThat(result.isLeft()).isTrue();
+            assertThat(result.getLeft())
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                    "sddURL", "sddUrl is malformed",
+                    "format", "expected one of [txt, html, interactivehtml, pdf, sdd, wiki, dot, zip], got 'noop'"
+                ));
+        }
+
+        @Test
         void should_ignore_unknown_params() {
             final var parser = new InputParser(paramProvider(Map.of(
                 "kurwa", "mac",
                 "format", "dot"
             )));
-            final IkeyConfig result = parser.initializeConfig().getRight();
-            assertThat(result.format()).isSameAs(DOT);
-            assertThat(result.representation()).isSameAs(TREE);
+            final var result = parser.parseRequest().getRight();
+            assertThat(result.config().format()).isSameAs(DOT);
+            assertThat(result.config().representation()).isSameAs(TREE);
         }
     }
 }
