@@ -7,6 +7,7 @@
     <version>2.0-SNAPSHOT</version>
     <modules>
         <module>ikey-plus-api</module>
+        <module>ikey-plus-cli</module>
         <module>ikey-plus-rest</module>
     </modules>
 
@@ -127,6 +128,12 @@
                 <groupId>io.javalin</groupId>
                 <artifactId>javalin-bundle</artifactId>
                 <version>7.3.0</version>
+            </dependency>
+
+            <dependency>
+                <groupId>info.picocli</groupId>
+                <artifactId>picocli</artifactId>
+                <version>4.7.7</version>
             </dependency>
 
             <!-- TEST DEPENDENCIES -->
