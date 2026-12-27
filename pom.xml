@@ -24,6 +24,7 @@
         <version.nullaway>0.14.4</version.nullaway>
         <version.jspecify>1.0.1</version.jspecify>
         <version.immutables>2.12.3</version.immutables>
+        <version.picocli>4.7.7</version.picocli>
     </properties>
 
     <build>
@@ -67,6 +68,11 @@
                             <groupId>org.immutables</groupId>
                             <artifactId>value</artifactId>
                             <version>${version.immutables}</version>
+                        </path>
+                        <path>
+                            <groupId>info.picocli</groupId>
+                            <artifactId>picocli-codegen</artifactId>
+                            <version>${version.picocli}</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
@@ -133,7 +139,7 @@
             <dependency>
                 <groupId>info.picocli</groupId>
                 <artifactId>picocli</artifactId>
-                <version>4.7.7</version>
+                <version>${version.picocli}</version>
             </dependency>
 
             <!-- TEST DEPENDENCIES -->
